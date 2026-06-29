@@ -1,0 +1,12 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(ls node_modules/next/dist/docs/01-app/)",
+      "Bash(find node_modules/next/dist/docs -iname '*proxy*')",
+      "Bash(node -e \"console.log\\(require\\('next-auth/package.json'\\).version\\)\")",
+      "PowerShell(npm run lint 2>&1)",
+      "PowerShell(npm run build 2>&1)",
+      "PowerShell(if \\(Test-Path .next\\) { try { Remove-Item -Recurse -Force .next -ErrorAction Stop; \"OK: .next eliminado\" } catch { \"ERROR \\(¿dev server aún corriendo? deténlo con Ctrl+C\\): $\\($_.Exception.Message\\)\" } } else { \".next no existe \\(nada que borrar\\)\" })"
+    ]
+  }
+}

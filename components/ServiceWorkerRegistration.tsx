@@ -1,0 +1,26 @@
+"use client";
+
+import { useEffect } from "react";
+
+export function ServiceWorkerRegistration() {
+  useEffect(() => {
+    if (!("serviceWorker" in navigator)) return;
+
+    // The cache-first SW serves stale Turbopack chunks in dev (hashes change on
+    // every rebuild → ChunkLoadError → reload loop). In dev, actively tear down
+    // any previously-installed SW and its caches; only register in production.
+    if (process.env.NODE_ENV !== "production") {
+      navigator.serviceWorker.getRegistrations().then((regs) => {
+        regs.forEach((r) => r.unregister());
+      });
+      if ("caches" in window) {
+        caches.keys().then((keys) => keys.forEach((k) => caches.delete(k)));
+      }
+      return;
+    }
+
+    navigator.serviceWorker.register("/sw.js").catch(console.error);
+  }, []);
+
+  return null;
+}

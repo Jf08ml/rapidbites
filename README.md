@@ -1,36 +1,36 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# RapidBites
 
-## Getting Started
+SaaS **multi-tenant** para restaurantes (delivery + dine-in/POS). Cada restaurante es un *tenant* resuelto por subdominio, con branding configurable, PWA y tiempo real por SSE.
 
-First, run the development server:
+## Características
+- **Multi-tenant por subdominio** — cada tenant activa delivery, salón (dine-in) o ambos.
+- **Pedido en línea** (delivery con carrito y checkout) + **auto-pedido por QR** en cada mesa.
+- **Salón / POS** — mesas con **plano visual** (arrastrar y soltar), comandas y flujo **cliente → mesero → cocina** (el mesero confirma/edita/rechaza).
+- **Estaciones** — Cocina (KDS) y **La Barra** (opcional) con estado de preparación por línea.
+- **Caja** — cobros con división de cuenta, propinas y arqueo de turno.
+- **Branding por tenant** — logo, colores, fuente y modo claro/oscuro, aplicado también a la **PWA** (icono, favicon, nombre y theme color).
+- **Superadmin** de plataforma (gestión de restaurantes).
+- **Auth** email + contraseña (NextAuth v5) con roles por área.
+- **PWA** con notificaciones push (VAPID + Upstash Redis).
 
+## Stack
+Next.js 16 (App Router) · React 19 · TypeScript · Tailwind CSS v4 · Neon Postgres · Upstash Redis · Vercel Blob · NextAuth v5 · Web Push
+
+> Convención de Next.js 16: la intercepción de peticiones vive en `proxy.ts` (no `middleware.ts`). Ver `CLAUDE.md` para la arquitectura completa.
+
+## Desarrollo
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+cp .env.example .env.local   # completa tus credenciales
+npm run db:migrate           # aplica lib/migrations/*.sql (usa DATABASE_URL_UNPOOLED)
+npm run db:seed              # crea el tenant "demo"
+npm run dev                  # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Otros scripts: `npm run build`, `npm run start`, `npm run lint`.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+En desarrollo puedes acceder a un tenant sin subdominio con el query param:
+`http://localhost:3000/?slug=demo` (se fija en una cookie; solo activo fuera de producción).
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+## Despliegue
+Pensado para **Vercel**. Configura las variables de entorno de `.env.example` en el proyecto, usa un **Blob store público** para los assets de branding y un dominio con **subdominios por tenant** (`*.tudominio.com`).
