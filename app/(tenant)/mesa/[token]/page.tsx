@@ -48,6 +48,7 @@ export default async function MesaPage({ params }: { params: Promise<{ token: st
       tableLabel={table.label}
       menu={menu as MesaMenuItem[]}
       waiters={waiters as Waiter[]}
+      currency={tenant.currency}
     />
   );
 }

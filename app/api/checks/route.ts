@@ -1,14 +1,16 @@
 import { NextRequest, NextResponse } from "next/server";
 import { pool } from "@/lib/db";
-import { requireStaff, recalcCheckTotals } from "@/lib/restaurant";
+import { requireStaff, requireAdmin, recalcCheckTotals } from "@/lib/restaurant";
 
 // GET /api/checks?id=xxx  — one check with its rounds (orders) and lines
 // GET /api/checks?status=open — list open checks for the tenant
+// GET /api/checks?all=1 — full history (open + closed), most recent first
 export async function GET(request: NextRequest) {
   const ctx = await requireStaff();
   if (!ctx) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const id = request.nextUrl.searchParams.get("id");
+  const all = request.nextUrl.searchParams.get("all");
 
   if (id) {
     const { rows } = await pool.query(
@@ -34,13 +36,59 @@ export async function GET(request: NextRequest) {
   }
 
   const { rows } = await pool.query(
-    `SELECT c.id, c.table_id, c.status, c.total, c.opened_at, t.label AS table_label
-     FROM checks c JOIN tables t ON t.id = c.table_id
-     WHERE c.tenant_id = $1 AND c.status <> 'closed'
-     ORDER BY c.opened_at`,
+    all
+      ? `SELECT c.id, c.table_id, c.status, c.total, c.opened_at, c.closed_at, t.label AS table_label
+         FROM checks c JOIN tables t ON t.id = c.table_id
+         WHERE c.tenant_id = $1
+         ORDER BY c.opened_at DESC
+         LIMIT 100`
+      : `SELECT c.id, c.table_id, c.status, c.total, c.opened_at, t.label AS table_label
+         FROM checks c JOIN tables t ON t.id = c.table_id
+         WHERE c.tenant_id = $1 AND c.status <> 'closed'
+         ORDER BY c.opened_at`,
     [ctx.tenantId]
   );
   return NextResponse.json({ checks: rows });
+}
+
+// DELETE /api/checks?id=xxx — permanently delete one check (admin only).
+// Cascades to its orders/order_items and payments. Frees the table if it was
+// the table's active check. Used to clean up test data from the history view.
+export async function DELETE(request: NextRequest) {
+  const ctx = await requireAdmin();
+  if (!ctx) return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+
+  const id = request.nextUrl.searchParams.get("id");
+  if (!id) return NextResponse.json({ error: "id is required" }, { status: 400 });
+
+  const client = await pool.connect();
+  try {
+    await client.query("BEGIN");
+    const own = await client.query(
+      `SELECT table_id, status FROM checks WHERE id = $1 AND tenant_id = $2 FOR UPDATE`,
+      [id, ctx.tenantId]
+    );
+    if (!own.rows[0]) {
+      await client.query("ROLLBACK");
+      return NextResponse.json({ error: "Check not found" }, { status: 404 });
+    }
+    const { table_id: tableId, status } = own.rows[0] as { table_id: string; status: string };
+
+    await client.query(`DELETE FROM checks WHERE id = $1`, [id]);
+
+    // If this was the table's active check, free the table (mirrors the "close" action).
+    if (status !== "closed") {
+      await client.query(`UPDATE tables SET status = 'free' WHERE id = $1`, [tableId]);
+    }
+
+    await client.query("COMMIT");
+    return NextResponse.json({ ok: true });
+  } catch (err) {
+    await client.query("ROLLBACK");
+    throw err;
+  } finally {
+    client.release();
+  }
 }
 
 // POST /api/checks — open a check for a table (or return the existing open one)

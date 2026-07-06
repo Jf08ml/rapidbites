@@ -31,9 +31,8 @@ const NAV: NavItem[] = [
   { href: "/admin/reportes", label: "Reportes", icon: "📊", show: (c) => c.dinein },
   { href: "/admin/mesas", label: "Mesas", icon: "🪑", show: (c) => c.dinein },
   { href: "/admin/carta", label: "Carta", icon: "🍽️", show: () => true },
-  { href: "/admin/bienvenida", label: "Bienvenida", icon: "🪧", show: () => true },
-  { href: "/admin/configuracion", label: "Apariencia", icon: "🎨", show: () => true },
-  { href: "/admin/usuarios", label: "Usuarios", icon: "👥", show: () => true },
+  { href: "/admin/historial", label: "Historial", icon: "📜", show: (c) => c.delivery || c.dinein },
+  { href: "/admin/configuracion", label: "Configuración", icon: "⚙️", show: () => true },
 ];
 
 export function AdminShell({

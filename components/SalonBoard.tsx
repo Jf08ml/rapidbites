@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import type { SalonMenuItem } from "@/app/(tenant)/admin/salon/page";
 import { useEventStream } from "@/components/useEventStream";
 import { Button, Card, Drawer, EmptyState, useToast } from "@/components/ui";
+import { formatMoney } from "@/lib/currency";
 
 interface Table {
   id: string;
@@ -57,7 +58,6 @@ interface PendingOrder {
   items: PendingItem[];
 }
 
-const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
 const FULL_ACCESS = ["admin", "owner", "manager"];
 
 const STATUS_RING: Record<Table["status"], string> = {
@@ -71,12 +71,15 @@ export function SalonBoard({
   menu,
   currentUserId,
   currentRole,
+  currency,
 }: {
   menu: SalonMenuItem[];
   taxRate: number;
   currentUserId: string;
   currentRole: string;
+  currency: string;
 }) {
+  const money = (cents: number) => formatMoney(cents, currency);
   const [tables, setTables] = useState<Table[]>([]);
   const [calls, setCalls] = useState<WaiterCall[]>([]);
   const [pending, setPending] = useState<PendingOrder[]>([]);
@@ -250,7 +253,7 @@ export function SalonBoard({
         <div className="space-y-3">
           <p className="text-sm font-semibold text-warning">🙋 Pedidos por confirmar</p>
           {visiblePending.map((p) => (
-            <PendingOrderCard key={p.id} order={p} menu={menu} busy={busy} onConfirm={confirmPending} onReject={rejectPending} />
+            <PendingOrderCard key={p.id} order={p} menu={menu} busy={busy} onConfirm={confirmPending} onReject={rejectPending} currency={currency} />
           ))}
         </div>
       )}
@@ -384,13 +387,16 @@ function PendingOrderCard({
   busy,
   onConfirm,
   onReject,
+  currency,
 }: {
   order: PendingOrder;
   menu: SalonMenuItem[];
   busy: boolean;
   onConfirm: (orderId: string, items?: PendingItem[]) => void;
   onReject: (orderId: string) => void;
+  currency: string;
 }) {
+  const money = (cents: number) => formatMoney(cents, currency);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState<DraftLine[]>(() =>
     order.items.map((it) => ({ menu_item_id: it.menu_item_id, name: it.name, price: it.price, emoji: it.emoji, quantity: it.quantity }))

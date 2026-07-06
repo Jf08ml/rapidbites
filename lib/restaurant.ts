@@ -57,10 +57,10 @@ export async function recalcCheckTotals(checkId: string, client?: PoolClient): P
   await q.query(
     `UPDATE checks c SET
        subtotal = sub.subtotal,
-       tax      = round(sub.subtotal * t.tax_rate / 10000.0),
-       total    = round(sub.subtotal * t.tax_rate / 10000.0) + sub.subtotal + c.tip
+       tax      = round(sub.subtotal::numeric * t.tax_rate / 10000.0),
+       total    = round(sub.subtotal::numeric * t.tax_rate / 10000.0) + sub.subtotal + c.tip
      FROM tenants t,
-          (SELECT COALESCE(SUM(oi.price_snapshot * oi.quantity), 0)::int AS subtotal
+          (SELECT COALESCE(SUM(oi.price_snapshot::bigint * oi.quantity), 0)::int AS subtotal
            FROM orders o
            JOIN order_items oi ON oi.order_id = o.id AND oi.status = 'active'
            WHERE o.check_id = $1) sub

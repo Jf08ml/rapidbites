@@ -44,6 +44,8 @@ const REQUIRED_FIELDS = [
   "brand_radius",
   "brand_button_style",
   "default_theme",
+  "currency",
+  "timezone",
 ] as const;
 
 const BOOL_FIELDS = ["welcome_enabled", "enable_bar", "allow_theme_toggle"] as const;

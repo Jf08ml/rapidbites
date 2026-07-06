@@ -13,6 +13,7 @@ export interface Tenant {
   tax_rate: number;     // puntos básicos: 1900 = 19.00%
   service_rate: number; // idem
   currency: string;
+  timezone: string;
   address: string | null;
   phone: string | null;
   // Página de bienvenida (editable desde /admin/bienvenida)
@@ -59,7 +60,7 @@ export const getTenant = cache(async (): Promise<Tenant | null> => {
 
   const rows = await sql`
     SELECT id, slug, name, logo_url,
-           enable_delivery, enable_dinein, enable_bar, tax_rate, service_rate, currency,
+           enable_delivery, enable_dinein, enable_bar, tax_rate, service_rate, currency, timezone,
            address, phone,
            welcome_enabled, welcome_headline, welcome_subtitle,
            welcome_banner_url, welcome_hours,

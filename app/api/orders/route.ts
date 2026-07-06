@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { sql, pool } from "@/lib/db";
 import { headers } from "next/headers";
-import { requireStaff, recalcCheckTotals } from "@/lib/restaurant";
+import { requireStaff, requireAdmin, recalcCheckTotals } from "@/lib/restaurant";
 
 interface OrderItem {
   id: string;        // menu_item id
@@ -24,30 +24,25 @@ const ITEMS_AGG = `
     '[]'
   ) AS items`;
 
-// GET /api/orders?status=pending — list orders for the tenant (admin use)
+// GET /api/orders?status=pending&orderType=delivery — list orders for the tenant (staff only)
 export async function GET(request: NextRequest) {
-  const headersList = await headers();
-  const tenantSlug = headersList.get("x-tenant-slug");
-  if (!tenantSlug) {
-    return NextResponse.json({ error: "Tenant not found" }, { status: 404 });
-  }
+  const ctx = await requireStaff();
+  if (!ctx) return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
 
   const { searchParams } = request.nextUrl;
   const status = searchParams.get("status");
+  const orderType = searchParams.get("orderType");
 
-  const tenantRows = await sql`
-    SELECT id FROM tenants WHERE slug = ${tenantSlug} LIMIT 1
-  `;
-  if (!tenantRows[0]) {
-    return NextResponse.json({ error: "Tenant not found" }, { status: 404 });
-  }
-  const tenantId: string = (tenantRows[0] as { id: string }).id;
-
+  const tenantId = ctx.tenantId;
   const params: unknown[] = [tenantId];
   let where = "o.tenant_id = $1";
   if (status) {
     params.push(status);
     where += ` AND o.status = $${params.length}`;
+  }
+  if (orderType) {
+    params.push(orderType);
+    where += ` AND o.order_type = $${params.length}`;
   }
 
   const { rows: orders } = await pool.query(
@@ -66,6 +61,24 @@ export async function GET(request: NextRequest) {
   );
 
   return NextResponse.json({ orders });
+}
+
+// DELETE /api/orders?id=xxx — permanently delete one order (admin only).
+// Cascades to its order_items. Used to clean up test data from the history view.
+export async function DELETE(request: NextRequest) {
+  const ctx = await requireAdmin();
+  if (!ctx) return NextResponse.json({ error: "Unauthorized" }, { status: 403 });
+
+  const id = request.nextUrl.searchParams.get("id");
+  if (!id) return NextResponse.json({ error: "id is required" }, { status: 400 });
+
+  const { rows } = await pool.query(
+    `DELETE FROM orders WHERE id = $1 AND tenant_id = $2 RETURNING id`,
+    [id, ctx.tenantId]
+  );
+  if (!rows[0]) return NextResponse.json({ error: "Order not found" }, { status: 404 });
+
+  return NextResponse.json({ ok: true });
 }
 
 // POST /api/orders — create a new order and trigger push notification
@@ -343,7 +356,7 @@ async function confirmPendingOrder(body: {
 
     const total = (
       await client.query(
-        `SELECT COALESCE(SUM(price_snapshot * quantity), 0)::int AS total
+        `SELECT COALESCE(SUM(price_snapshot::bigint * quantity), 0)::int AS total
          FROM order_items WHERE order_id = $1 AND status = 'active'`,
         [orderId]
       )

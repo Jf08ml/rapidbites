@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { MenuItem } from "@/app/(tenant)/admin/carta/page";
 import { Button, Dialog, Input, Textarea, Badge, EmptyState, useToast } from "@/components/ui";
+import { formatMoney, toCents, fromCents, currencyDecimals } from "@/lib/currency";
 
 const EMOJIS = ["🍔", "🍕", "🌮", "🌯", "🍟", "🥗", "🍜", "🥤", "🧃", "🍰", "🍦", "☕", "🫔", "🥙", "🍗"];
 
@@ -20,9 +21,11 @@ const EMPTY_FORM: Omit<MenuItem, "id" | "created_at"> = {
 export function MenuManager({
   initialItems,
   initialEnableBar,
+  currency,
 }: {
   initialItems: MenuItem[];
   initialEnableBar: boolean;
+  currency: string;
 }) {
   const [items, setItems] = useState<MenuItem[]>(initialItems);
   const [enableBar, setEnableBar] = useState(initialEnableBar);
@@ -30,6 +33,7 @@ export function MenuManager({
   const [showForm, setShowForm] = useState(false);
   const [editing, setEditing] = useState<MenuItem | null>(null);
   const [form, setForm] = useState(EMPTY_FORM);
+  const [priceInput, setPriceInput] = useState("");
   const [loading, setLoading] = useState(false);
   const [deleting, setDeleting] = useState<MenuItem | null>(null);
   const toast = useToast();
@@ -55,6 +59,7 @@ export function MenuManager({
   function openCreate() {
     setEditing(null);
     setForm(EMPTY_FORM);
+    setPriceInput("");
     setShowForm(true);
   }
 
@@ -70,16 +75,18 @@ export function MenuManager({
       image_url: item.image_url,
       station: item.station,
     });
+    setPriceInput(item.price ? String(fromCents(item.price)) : "");
     setShowForm(true);
   }
 
   async function saveItem() {
-    if (!form.name || !form.price) return;
+    const price = toCents(parseFloat(priceInput) || 0);
+    if (!form.name || !price) return;
     setLoading(true);
     try {
       const body = {
         ...form,
-        price: Math.round(Number(form.price)),
+        price,
         description: form.description || null,
         ...(editing ? { id: editing.id } : {}),
       };
@@ -168,7 +175,7 @@ export function MenuManager({
                         {item.name}
                         {enableBar && item.station === "bar" && <Badge tone="primary">🍹 Barra</Badge>}
                       </p>
-                      <p className="text-xs text-muted">${(item.price / 100).toFixed(2)}</p>
+                      <p className="text-xs text-muted">{formatMoney(item.price, currency)}</p>
                     </div>
                     <div className="flex shrink-0 items-center gap-2">
                       <button
@@ -220,7 +227,15 @@ export function MenuManager({
 
           <Input label="Nombre" data-autofocus value={form.name} onChange={(e) => setForm((p) => ({ ...p, name: e.target.value }))} placeholder="Hamburguesa clásica" />
           <Input label="Categoría" value={form.category} onChange={(e) => setForm((p) => ({ ...p, category: e.target.value }))} placeholder="Hamburguesas" />
-          <Input label="Precio (centavos: 1200 = $12.00)" type="number" value={String(form.price ?? "")} onChange={(e) => setForm((p) => ({ ...p, price: Number(e.target.value) }))} placeholder="1200" />
+          <Input
+            label={`Precio (${currency})`}
+            type="number"
+            step={currencyDecimals(currency) === 0 ? "1" : "0.01"}
+            min="0"
+            value={priceInput}
+            onChange={(e) => setPriceInput(e.target.value)}
+            placeholder={currencyDecimals(currency) === 0 ? "33000" : "12.90"}
+          />
           <Textarea label="Descripción (opcional)" rows={2} value={form.description ?? ""} onChange={(e) => setForm((p) => ({ ...p, description: e.target.value }))} placeholder="Con queso cheddar, lechuga y tomate" />
 
           {enableBar && (

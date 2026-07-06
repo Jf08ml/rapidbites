@@ -7,6 +7,7 @@ import { PushSubscriber } from "@/components/PushSubscriber";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { Card, StatCard } from "@/components/ui";
 import { canAccess } from "@/lib/roles";
+import { formatMoney } from "@/lib/currency";
 
 export default async function AdminDashboardPage() {
   const session = await auth();
@@ -15,7 +16,7 @@ export default async function AdminDashboardPage() {
   const tenant = await getTenant();
   if (!tenant) redirect("/admin/login");
 
-  const money = (c: number) => `${tenant.currency === "USD" ? "$" : "$"}${(Number(c) / 100).toFixed(2)}`;
+  const money = (c: number) => formatMoney(c, tenant.currency);
 
   const statsRows = await sql`
     SELECT
@@ -37,8 +38,7 @@ export default async function AdminDashboardPage() {
     { href: "/admin/caja", emoji: "💵", title: "Caja", desc: "Cobrar y arqueo", show: tenant.enable_dinein },
     { href: "/admin/pedidos", emoji: "📋", title: "Pedidos a domicilio", desc: "Gestión en tiempo real", show: tenant.enable_delivery },
     { href: "/admin/carta", emoji: "🍽️", title: "Carta / Menú", desc: `${menuCount.count} productos`, show: true },
-    { href: "/admin/configuracion", emoji: "🎨", title: "Apariencia y marca", desc: "Logo, colores, PWA", show: true },
-    { href: "/admin/usuarios", emoji: "👥", title: "Usuarios y roles", desc: "Tu equipo", show: true },
+    { href: "/admin/configuracion", emoji: "⚙️", title: "Configuración", desc: "Bienvenida, apariencia y usuarios", show: true },
   ].filter((l) => l.show && canAccess(session.user.role, l.href));
 
   return (

@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import type { MesaMenuItem, Waiter } from "@/app/(tenant)/mesa/[token]/page";
 import { useEventStream } from "@/components/useEventStream";
 import { Button } from "@/components/ui";
+import { formatMoney } from "@/lib/currency";
 
 interface CheckItem {
   id: string;
@@ -43,8 +44,6 @@ interface MesaData {
   pending: PendingRound[];
 }
 
-const money = (cents: number) => `$${(cents / 100).toFixed(2)}`;
-
 interface Props {
   token: string;
   tenantName: string;
@@ -52,9 +51,11 @@ interface Props {
   tableLabel: string;
   menu: MesaMenuItem[];
   waiters: Waiter[];
+  currency: string;
 }
 
-export function MesaClient({ token, tenantName, tableId, tableLabel, menu, waiters }: Props) {
+export function MesaClient({ token, tenantName, tableId, tableLabel, menu, waiters, currency }: Props) {
+  const money = (cents: number) => formatMoney(cents, currency);
   const [cart, setCart] = useState<Record<string, number>>({});
   const [check, setCheck] = useState<Check | null>(null);
   const [pending, setPending] = useState<PendingRound[]>([]);

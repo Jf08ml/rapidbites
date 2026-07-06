@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import type { Tenant } from "@/lib/tenant";
 import { CartDrawer } from "@/components/CartDrawer";
+import { formatMoney } from "@/lib/currency";
 
 interface MenuItem {
   id: string;
@@ -86,7 +87,7 @@ export function TenantMenu({ tenant, items }: TenantMenuProps) {
                         {item.description && (
                           <p className="line-clamp-2 text-sm text-muted">{item.description}</p>
                         )}
-                        <p className="mt-1 font-bold text-primary">${(item.price / 100).toFixed(2)}</p>
+                        <p className="mt-1 font-bold text-primary">{formatMoney(item.price, tenant.currency)}</p>
                       </div>
                       <button
                         onClick={() => addToCart(item)}
@@ -102,7 +103,7 @@ export function TenantMenu({ tenant, items }: TenantMenuProps) {
         </main>
       </div>
 
-      <CartDrawer cart={cart} open={cartOpen} onClose={() => setCartOpen(false)} onUpdate={setCart} />
+      <CartDrawer cart={cart} open={cartOpen} onClose={() => setCartOpen(false)} onUpdate={setCart} currency={tenant.currency} />
     </>
   );
 }

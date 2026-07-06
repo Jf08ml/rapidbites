@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { Button, Card, Dialog, Drawer, EmptyState, Skeleton, fieldClass, useToast } from "@/components/ui";
+import { formatMoney } from "@/lib/currency";
 
 interface Session {
   id: string;
@@ -34,7 +35,6 @@ interface PaySummary {
   remaining: number;
 }
 
-const money = (c: number) => `$${(c / 100).toFixed(2)}`;
 const toCents = (s: string) => Math.round(parseFloat(s || "0") * 100);
 const METHODS = [
   { key: "cash", label: "Efectivo" },
@@ -43,6 +43,7 @@ const METHODS = [
 ] as const;
 
 export function CashRegister({ currency }: { currency: string }) {
+  const money = (c: number) => formatMoney(c, currency);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
   const [checks, setChecks] = useState<OpenCheck[]>([]);

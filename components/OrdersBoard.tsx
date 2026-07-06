@@ -3,6 +3,7 @@
 import { useState } from "react";
 import type { Order } from "@/app/(tenant)/admin/pedidos/page";
 import { Button, Card, Badge, EmptyState, useToast, type Tone } from "@/components/ui";
+import { formatMoney, formatDateTime } from "@/lib/currency";
 
 const STATUS_LABELS: Record<Order["status"], string> = {
   pending: "Pendiente",
@@ -25,7 +26,15 @@ const STATUS_TONE: Record<Order["status"], Tone> = {
   delivered: "success",
 };
 
-export function OrdersBoard({ initialOrders }: { initialOrders: Order[] }) {
+export function OrdersBoard({
+  initialOrders,
+  currency,
+  timezone,
+}: {
+  initialOrders: Order[];
+  currency: string;
+  timezone: string;
+}) {
   const [orders, setOrders] = useState<Order[]>(initialOrders);
   const [loading, setLoading] = useState<string | null>(null);
   const toast = useToast();
@@ -68,7 +77,7 @@ export function OrdersBoard({ initialOrders }: { initialOrders: Order[] }) {
               <div>
                 <p className="text-lg font-bold">Pedido #{order.order_number}</p>
                 <p className="text-sm text-muted">
-                  {new Date(order.created_at).toLocaleTimeString("es-CO", { hour: "2-digit", minute: "2-digit" })}
+                  {formatDateTime(order.created_at, timezone, { hour: "2-digit", minute: "2-digit" })}
                 </p>
               </div>
               <Badge tone={STATUS_TONE[order.status]}>{STATUS_LABELS[order.status]}</Badge>
@@ -84,12 +93,12 @@ export function OrdersBoard({ initialOrders }: { initialOrders: Order[] }) {
               {order.items.map((item) => (
                 <div key={item.id} className="flex justify-between text-sm">
                   <span className="text-muted">{item.emoji ?? "•"} {item.name} × {item.quantity}</span>
-                  <span className="text-muted">${((item.price * item.quantity) / 100).toFixed(2)}</span>
+                  <span className="text-muted">{formatMoney(item.price * item.quantity, currency)}</span>
                 </div>
               ))}
               <div className="mt-2 flex justify-between border-t border-border pt-2 font-bold">
                 <span>Total</span>
-                <span className="text-primary">${(order.total / 100).toFixed(2)}</span>
+                <span className="text-primary">{formatMoney(order.total, currency)}</span>
               </div>
             </div>
 

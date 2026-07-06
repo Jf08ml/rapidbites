@@ -4,8 +4,8 @@ import { requireStaff } from "@/lib/restaurant";
 
 // Live totals for an open session: cash collected + breakdown by method.
 const SESSION_TOTALS = `
-  (SELECT COALESCE(SUM(amount) FILTER (WHERE method = 'cash'), 0) FROM payments WHERE cash_session_id = s.id) AS cash_collected,
-  (SELECT COALESCE(SUM(amount), 0) FROM payments WHERE cash_session_id = s.id) AS total_collected,
+  (SELECT COALESCE(SUM(amount) FILTER (WHERE method = 'cash'), 0)::int FROM payments WHERE cash_session_id = s.id) AS cash_collected,
+  (SELECT COALESCE(SUM(amount), 0)::int FROM payments WHERE cash_session_id = s.id) AS total_collected,
   (SELECT COUNT(*)::int FROM payments WHERE cash_session_id = s.id) AS payment_count`;
 
 // GET /api/cash-sessions — the tenant's open session (or null) with live totals

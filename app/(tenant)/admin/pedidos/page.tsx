@@ -43,7 +43,7 @@ export default async function AdminPedidosPage() {
       allowToggle={tenant.allow_theme_toggle}
       title="Pedidos a domicilio"
     >
-      <OrdersBoard initialOrders={rows as Order[]} />
+      <OrdersBoard initialOrders={rows as Order[]} currency={tenant.currency} timezone={tenant.timezone} />
     </AdminShell>
   );
 }

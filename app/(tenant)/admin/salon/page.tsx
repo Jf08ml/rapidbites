@@ -43,6 +43,7 @@ export default async function AdminSalonPage() {
         taxRate={tenant.tax_rate}
         currentUserId={session.user.id}
         currentRole={session.user.role}
+        currency={tenant.currency}
       />
     </AdminShell>
   );

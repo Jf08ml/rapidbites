@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { redis, PUSH_SUBS_KEY } from "@/lib/redis";
 import { sendPushNotification } from "@/lib/push";
 import { sql } from "@/lib/db";
+import { formatMoney } from "@/lib/currency";
 import type webpush from "web-push";
 
 // POST /api/push/notify — send push notification to all admin subscribers of a tenant
@@ -31,12 +32,12 @@ export async function POST(request: NextRequest) {
 
   // Brand the notification with the tenant's name + icon (falls back to defaults).
   const brand = (
-    await sql`SELECT name, pwa_icon_url, logo_url FROM tenants WHERE id = ${tenantId} LIMIT 1`
-  )[0] as { name: string; pwa_icon_url: string | null; logo_url: string | null } | undefined;
+    await sql`SELECT name, pwa_icon_url, logo_url, currency FROM tenants WHERE id = ${tenantId} LIMIT 1`
+  )[0] as { name: string; pwa_icon_url: string | null; logo_url: string | null; currency: string } | undefined;
 
   const payload = {
     title: brand ? `${brand.name} · Nuevo pedido #${orderNumber}` : `Nuevo pedido #${orderNumber}`,
-    body: `Cliente: ${customerName} — $${(total / 100).toFixed(2)}`,
+    body: `Cliente: ${customerName} — ${formatMoney(total, brand?.currency ?? "COP")}`,
     url: "/admin/pedidos",
     icon: brand?.pwa_icon_url ?? brand?.logo_url ?? "/icons/icon-192.png",
   };

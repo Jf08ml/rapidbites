@@ -29,7 +29,7 @@ export async function getSalonData(tenantId: string) {
     pool.query(
       `SELECT o.id, o.order_number, o.table_id, t.label AS table_label,
               o.requested_waiter_id, u.name AS requested_waiter_name, o.created_at,
-              COALESCE((SELECT SUM(oi.price_snapshot * oi.quantity)
+              COALESCE((SELECT SUM(oi.price_snapshot::bigint * oi.quantity)
                         FROM order_items oi WHERE oi.order_id = o.id AND oi.status = 'active'), 0)::int AS total,
               COALESCE(
                 (SELECT json_agg(json_build_object('id', oi.id, 'menu_item_id', oi.menu_item_id,

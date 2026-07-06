@@ -6,7 +6,24 @@
       "Bash(node -e \"console.log\\(require\\('next-auth/package.json'\\).version\\)\")",
       "PowerShell(npm run lint 2>&1)",
       "PowerShell(npm run build 2>&1)",
-      "PowerShell(if \\(Test-Path .next\\) { try { Remove-Item -Recurse -Force .next -ErrorAction Stop; \"OK: .next eliminado\" } catch { \"ERROR \\(¿dev server aún corriendo? deténlo con Ctrl+C\\): $\\($_.Exception.Message\\)\" } } else { \".next no existe \\(nada que borrar\\)\" })"
+      "PowerShell(if \\(Test-Path .next\\) { try { Remove-Item -Recurse -Force .next -ErrorAction Stop; \"OK: .next eliminado\" } catch { \"ERROR \\(¿dev server aún corriendo? deténlo con Ctrl+C\\): $\\($_.Exception.Message\\)\" } } else { \".next no existe \\(nada que borrar\\)\" })",
+      "Bash(netstat -ano)",
+      "Bash(tasklist //FI \"PID eq 13568\")",
+      "Bash(taskkill //F //PID 13568)",
+      "Bash(npx tsc *)",
+      "Bash(npx --no-install playwright --version)",
+      "Bash(npm ls *)",
+      "Bash(curl -s -o /dev/null -w \"port3000: %{http_code}\\\\n\" http://localhost:3000)",
+      "Bash(pkill -f \"next-server\")",
+      "Bash(pkill -f \"npm run dev\")",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\\\\n\" http://localhost:3000 --max-time 2)",
+      "Bash(taskkill //F //PID 70772)",
+      "Bash(taskkill //F //PID 79760)",
+      "Bash(node -e ' *)",
+      "Bash(taskkill //F //PID 52448)",
+      "Bash(tasklist //FI \"PID eq 82104\")",
+      "Bash(curl -s -H 'Host: __TRACKED_VAR__' -H 'Content-Type: application/json' -d '{\"customerName\":\"TEST-DELETE-ME\",\"customerPhone\":\"3000000000\",\"customerAddress\":\"Test Addr\",\"items\":[{\"id\":null,\"name\":\"Test item\",\"price\":1000,\"quantity\":1}]}' __TRACKED_VAR__/api/orders)",
+      "Bash(curl -s -i -H 'Host: __TRACKED_VAR__' __TRACKED_VAR__/api/auth/csrf)"
     ]
   }
 }

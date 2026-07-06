@@ -3,15 +3,18 @@
 import { useState } from "react";
 import type { CartItem } from "@/components/TenantMenu";
 import { Button, fieldClass, useToast } from "@/components/ui";
+import { formatMoney } from "@/lib/currency";
 
 interface CartDrawerProps {
   cart: CartItem[];
   open: boolean;
   onClose: () => void;
   onUpdate: (cart: CartItem[]) => void;
+  currency: string;
 }
 
-export function CartDrawer({ cart, open, onClose, onUpdate }: CartDrawerProps) {
+export function CartDrawer({ cart, open, onClose, onUpdate, currency }: CartDrawerProps) {
+  const money = (cents: number) => formatMoney(cents, currency);
   const [step, setStep] = useState<"cart" | "checkout" | "success">("cart");
   const [loading, setLoading] = useState(false);
   const [form, setForm] = useState({ name: "", phone: "", address: "" });
@@ -89,7 +92,7 @@ export function CartDrawer({ cart, open, onClose, onUpdate }: CartDrawerProps) {
                   <span className="text-2xl">{item.emoji}</span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{item.name}</p>
-                    <p className="text-xs text-muted">${(item.price / 100).toFixed(2)}</p>
+                    <p className="text-xs text-muted">{money(item.price)}</p>
                   </div>
                   <div className="flex items-center gap-2">
                     <button onClick={() => updateQty(item.id, -1)} className="h-7 w-7 rounded-full bg-surface text-sm hover:bg-border">−</button>
@@ -103,7 +106,7 @@ export function CartDrawer({ cart, open, onClose, onUpdate }: CartDrawerProps) {
               <div className="border-t border-border px-6 py-4">
                 <div className="mb-4 flex justify-between text-lg font-bold">
                   <span>Total</span>
-                  <span className="text-primary">${(total / 100).toFixed(2)}</span>
+                  <span className="text-primary">{money(total)}</span>
                 </div>
                 <Button fullWidth onClick={() => setStep("checkout")}>Continuar con el pedido →</Button>
               </div>
@@ -116,7 +119,7 @@ export function CartDrawer({ cart, open, onClose, onUpdate }: CartDrawerProps) {
           <>
             <div className="flex-1 space-y-4 overflow-y-auto px-6 py-4">
               <p className="text-sm text-muted">
-                Total: <span className="font-bold text-primary">${(total / 100).toFixed(2)}</span>
+                Total: <span className="font-bold text-primary">{money(total)}</span>
               </p>
               {(["name", "phone", "address"] as const).map((field) => (
                 <div key={field}>

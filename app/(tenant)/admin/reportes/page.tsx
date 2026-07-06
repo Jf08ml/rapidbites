@@ -5,10 +5,7 @@ import { sql } from "@/lib/db";
 import { canAccess } from "@/lib/roles";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { Card } from "@/components/ui";
-
-const money = (c: number) => `$${(Number(c) / 100).toFixed(2)}`;
-const dt = (iso: string | null) =>
-  iso ? new Date(iso).toLocaleString("es-CO", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "—";
+import { formatMoney, formatDateTime } from "@/lib/currency";
 
 export default async function AdminReportesPage() {
   const session = await auth();
@@ -18,6 +15,10 @@ export default async function AdminReportesPage() {
   const tenant = await getTenant();
   if (!tenant) redirect("/admin/login");
   if (!tenant.enable_dinein) redirect("/admin");
+
+  const money = (c: number) => formatMoney(c, tenant.currency);
+  const dt = (iso: string | null) =>
+    iso ? formatDateTime(iso, tenant.timezone, { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "—";
 
   const todayRows = await sql`
     SELECT
@@ -40,7 +41,7 @@ export default async function AdminReportesPage() {
 
   const topItems = (await sql`
     SELECT oi.name_snapshot AS name, SUM(oi.quantity)::int AS qty,
-           SUM(oi.price_snapshot * oi.quantity)::int AS revenue
+           SUM(oi.price_snapshot::bigint * oi.quantity)::int AS revenue
     FROM order_items oi JOIN orders o ON o.id = oi.order_id
     WHERE o.tenant_id = ${tenant.id} AND oi.status = 'active' AND o.created_at >= date_trunc('day', now())
     GROUP BY oi.name_snapshot ORDER BY qty DESC LIMIT 8

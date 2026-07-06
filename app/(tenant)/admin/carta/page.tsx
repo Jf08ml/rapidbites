@@ -29,7 +29,7 @@ export default async function AdminCartaPage() {
       allowToggle={tenant.allow_theme_toggle}
       title="Carta / Menú"
     >
-      <MenuManager initialItems={rows as MenuItem[]} initialEnableBar={tenant.enable_bar} />
+      <MenuManager initialItems={rows as MenuItem[]} initialEnableBar={tenant.enable_bar} currency={tenant.currency} />
     </AdminShell>
   );
 }
