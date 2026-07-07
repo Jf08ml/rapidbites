@@ -1,4 +1,5 @@
 import Link from "next/link";
+import Image from "next/image";
 import type { Tenant } from "@/lib/tenant";
 
 // Landing pública de bienvenida del restaurante (raíz "/" del tenant).
@@ -17,8 +18,9 @@ export function TenantWelcome({ tenant }: { tenant: Tenant }) {
       <section className="relative overflow-hidden">
         {cover ? (
           <>
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={cover} alt={tenant.name} className="h-64 w-full object-cover sm:h-80" />
+            <div className="relative h-64 w-full sm:h-80">
+              <Image src={cover} alt={tenant.name} fill priority sizes="100vw" className="object-cover" />
+            </div>
             <div className="absolute inset-0 bg-gradient-to-t from-bg via-bg/60 to-transparent" />
           </>
         ) : (
@@ -27,10 +29,11 @@ export function TenantWelcome({ tenant }: { tenant: Tenant }) {
 
         <div className="relative mx-auto -mt-16 max-w-2xl px-6 text-center sm:-mt-20">
           {tenant.logo_url && (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
+            <Image
               src={tenant.logo_url}
               alt={tenant.name}
+              width={96}
+              height={96}
               className="mx-auto h-24 w-24 rounded-token border-4 border-bg object-cover shadow-xl"
             />
           )}

@@ -1,5 +1,6 @@
 import { AuthError } from "next-auth";
 import Link from "next/link";
+import Image from "next/image";
 import { auth, signIn } from "@/auth";
 import { redirect } from "next/navigation";
 import { getTenant } from "@/lib/tenant";
@@ -21,8 +22,7 @@ export default async function AdminLoginPage({
       {/* Optional brand image (desktop) */}
       {tenant?.login_image_url && (
         <div className="relative hidden flex-1 lg:block">
-          {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={tenant.login_image_url} alt={tenant.name} className="h-full w-full object-cover" />
+          <Image src={tenant.login_image_url} alt={tenant.name} fill priority sizes="50vw" className="object-cover" />
           <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent" />
         </div>
       )}
@@ -32,8 +32,7 @@ export default async function AdminLoginPage({
           <div className="mb-8 text-center">
             <Link href="/" aria-label={`Inicio de ${tenant?.name ?? "RapidBites"}`} className="inline-block transition-opacity hover:opacity-80">
               {tenant?.logo_url ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={tenant.logo_url} alt={tenant.name} className="mx-auto h-14 w-14 rounded-token object-cover" />
+                <Image src={tenant.logo_url} alt={tenant.name} width={56} height={56} className="mx-auto h-14 w-14 rounded-token object-cover" />
               ) : (
                 <span className="text-4xl">🍔</span>
               )}

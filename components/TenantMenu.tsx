@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import type { Tenant } from "@/lib/tenant";
 import { CartDrawer } from "@/components/CartDrawer";
 import { formatMoney } from "@/lib/currency";
@@ -50,8 +51,7 @@ export function TenantMenu({ tenant, items }: TenantMenuProps) {
         <header className="sticky top-0 z-10 flex items-center justify-between border-b border-border bg-surface/95 px-4 py-3 backdrop-blur">
           <Link href="/" aria-label={`Inicio de ${tenant.name}`} className="flex items-center gap-3 rounded-token transition-opacity hover:opacity-80">
             {tenant.logo_url && (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={tenant.logo_url} alt={tenant.name} className="h-9 w-9 rounded-token object-cover" />
+              <Image src={tenant.logo_url} alt={tenant.name} width={36} height={36} className="h-9 w-9 rounded-token object-cover" />
             )}
             <span className="text-lg font-bold">{tenant.name}</span>
           </Link>

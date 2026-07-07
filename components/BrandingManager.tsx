@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import { BRAND_FONTS, RADIUS_SCALE, BUTTON_STYLES, onColor, brandFontKey } from "@/lib/branding";
 
 interface Branding {
@@ -258,8 +259,7 @@ function ImageField({
     <div className="flex items-center gap-3 rounded-token border border-border bg-surface p-3">
       <div className="flex h-14 w-14 shrink-0 items-center justify-center overflow-hidden rounded-token border border-border bg-surface-2">
         {value ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={value} alt={label} className="h-full w-full object-contain" />
+          <Image src={value} alt={label} width={56} height={56} className="h-full w-full object-contain" />
         ) : (
           <span className="text-lg text-muted">🖼️</span>
         )}

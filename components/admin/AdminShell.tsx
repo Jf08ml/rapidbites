@@ -2,6 +2,7 @@
 
 import { useState, type ReactNode } from "react";
 import Link from "next/link";
+import Image from "next/image";
 import { usePathname } from "next/navigation";
 import { canAccess, ROLE_LABELS } from "@/lib/roles";
 import { cn, Badge } from "@/components/ui";
@@ -85,8 +86,7 @@ export function AdminShell({
   const brand = (
     <Link href="/admin" className="flex items-center gap-2 px-3 py-1" onClick={() => setOpen(false)}>
       {logoUrl ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={logoUrl} alt={tenantName} className="h-8 w-8 rounded-token object-cover" />
+        <Image src={logoUrl} alt={tenantName} width={32} height={32} className="h-8 w-8 rounded-token object-cover" />
       ) : (
         <span className="flex h-8 w-8 items-center justify-center rounded-token bg-primary text-on-primary">🍔</span>
       )}
