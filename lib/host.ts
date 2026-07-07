@@ -8,6 +8,7 @@ export const PLATFORM_HOSTS = new Set([
   "www.rapidbites.app",
   "tuapp.com",
   "www.tuapp.com",
+  "res.agenditapp.com",
 ]);
 
 export function extractTenantSlug(host: string): string | null {
