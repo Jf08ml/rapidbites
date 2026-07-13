@@ -212,7 +212,7 @@ export function MenuManager({
         footer={
           <>
             <Button variant="outline" onClick={() => setShowForm(false)}>Cancelar</Button>
-            <Button loading={loading} disabled={!form.name || !form.price} onClick={saveItem}>Guardar</Button>
+            <Button loading={loading} disabled={!form.name || !parseFloat(priceInput)} onClick={saveItem}>Guardar</Button>
           </>
         }
       >

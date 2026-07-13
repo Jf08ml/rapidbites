@@ -48,7 +48,7 @@ const REQUIRED_FIELDS = [
   "timezone",
 ] as const;
 
-const BOOL_FIELDS = ["welcome_enabled", "enable_bar", "allow_theme_toggle"] as const;
+const BOOL_FIELDS = ["welcome_enabled", "enable_bar", "enable_delivery", "enable_dinein", "allow_theme_toggle"] as const;
 
 // PATCH /api/tenant — update tenant settings (welcome page content + feature
 // flags), admin only. Only the fields present in the body are updated, so partial

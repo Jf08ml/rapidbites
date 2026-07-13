@@ -40,6 +40,10 @@ export default async function AdminConfiguracionPage({
           currency: tenant.currency,
           timezone: tenant.timezone,
         }}
+        servicesInitial={{
+          enable_delivery: tenant.enable_delivery,
+          enable_dinein: tenant.enable_dinein,
+        }}
         welcomeInitial={{
           welcome_enabled: tenant.welcome_enabled,
           welcome_headline: tenant.welcome_headline,

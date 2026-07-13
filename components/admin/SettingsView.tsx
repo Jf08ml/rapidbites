@@ -7,6 +7,7 @@ import { WelcomeManager } from "@/components/WelcomeManager";
 import { BrandingManager } from "@/components/BrandingManager";
 import { UsersManager } from "@/components/UsersManager";
 import { RegionalManager } from "@/components/RegionalManager";
+import { ServicesManager } from "@/components/ServicesManager";
 
 export type SettingsTab = "general" | "apariencia" | "bienvenida" | "usuarios";
 
@@ -14,6 +15,7 @@ export function SettingsView({
   defaultTab,
   tenantSlug,
   regionalInitial,
+  servicesInitial,
   welcomeInitial,
   brandingInitial,
   currentUserId,
@@ -21,6 +23,7 @@ export function SettingsView({
   defaultTab: SettingsTab;
   tenantSlug: string;
   regionalInitial: ComponentProps<typeof RegionalManager>["initial"];
+  servicesInitial: ComponentProps<typeof ServicesManager>["initial"];
   welcomeInitial: ComponentProps<typeof WelcomeManager>["initial"];
   brandingInitial: ComponentProps<typeof BrandingManager>["initial"];
   currentUserId: string;
@@ -48,12 +51,21 @@ export function SettingsView({
 
       <div className="mt-6">
         {tab === "general" && (
-          <div className="mx-auto max-w-2xl">
-            <p className="mb-6 text-sm text-muted">
-              Moneda y zona horaria de <span className="text-text">{tenantSlug}</span>. Afectan cómo se
-              muestran precios, horas de turnos, pedidos y reportes en toda la app.
-            </p>
-            <RegionalManager initial={regionalInitial} />
+          <div className="mx-auto max-w-2xl space-y-8">
+            <div>
+              <p className="mb-3 text-sm text-muted">
+                Qué canales de pedido ofrece <span className="text-text">{tenantSlug}</span>.
+              </p>
+              <ServicesManager initial={servicesInitial} />
+            </div>
+
+            <div>
+              <p className="mb-3 text-sm text-muted">
+                Moneda y zona horaria. Afectan cómo se muestran precios, horas de turnos, pedidos y reportes
+                en toda la app.
+              </p>
+              <RegionalManager initial={regionalInitial} />
+            </div>
           </div>
         )}
 
