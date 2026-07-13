@@ -4,6 +4,7 @@ import { useCallback, useState } from "react";
 import type { MesaMenuItem, Waiter } from "@/app/(tenant)/mesa/[token]/page";
 import { useEventStream } from "@/components/useEventStream";
 import { Button } from "@/components/ui";
+import { MenuItemGrid } from "@/components/MenuItemGrid";
 import { formatMoney } from "@/lib/currency";
 
 interface CheckItem {
@@ -63,8 +64,6 @@ export function MesaClient({ token, tenantName, tableId, tableLabel, menu, waite
   const [tab, setTab] = useState<"menu" | "cuenta">("menu");
   const [sending, setSending] = useState(false);
   const [toast, setToast] = useState<string | null>(null);
-
-  const categories = [...new Set(menu.map((m) => m.category))];
 
   useEventStream<MesaData>(`/api/stream/mesa/${token}`, (d) => {
     setCheck(d.check);
@@ -164,38 +163,17 @@ export function MesaClient({ token, tenantName, tableId, tableLabel, menu, waite
 
       <main className="mx-auto max-w-2xl px-4 py-5">
         {tab === "menu" ? (
-          <div className="space-y-7">
-            {categories.map((cat) => (
-              <section key={cat}>
-                <h2 className="mb-3 text-xs font-semibold uppercase tracking-widest text-primary">{cat}</h2>
-                <div className="space-y-3">
-                  {menu.filter((m) => m.category === cat).map((m) => (
-                    <div key={m.id} className="flex items-center gap-3 rounded-token border border-border bg-surface p-3">
-                      <span className="shrink-0 text-2xl">{m.emoji}</span>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate font-semibold text-text">{m.name}</p>
-                        {m.description && <p className="line-clamp-1 text-xs text-muted">{m.description}</p>}
-                        <p className="text-sm font-bold text-primary">{money(m.price)}</p>
-                      </div>
-                      <div className="flex shrink-0 items-center gap-2">
-                        {cart[m.id] ? (
-                          <>
-                            <button onClick={() => adjust(m.id, -1)} className="h-7 w-7 rounded-token bg-surface-2 text-text">−</button>
-                            <span className="w-5 text-center">{cart[m.id]}</span>
-                            <button onClick={() => adjust(m.id, +1)} className="h-7 w-7 rounded-token bg-primary text-on-primary">+</button>
-                          </>
-                        ) : (
-                          <button onClick={() => adjust(m.id, +1)} className="rounded-token bg-primary px-3 py-1.5 text-sm font-semibold text-on-primary hover:opacity-90">
-                            Agregar
-                          </button>
-                        )}
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </section>
-            ))}
-          </div>
+          menu.length === 0 ? (
+            <p className="py-16 text-center text-muted">El menú está vacío por ahora.</p>
+          ) : (
+            <MenuItemGrid
+              items={menu}
+              currency={currency}
+              quantityOf={(id) => cart[id] ?? 0}
+              onAdd={(item) => adjust(item.id, 1)}
+              onAdjust={adjust}
+            />
+          )
         ) : (
           <div className="space-y-5">
             {/* Rondas esperando confirmación del mesero */}

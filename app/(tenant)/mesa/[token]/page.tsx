@@ -10,6 +10,7 @@ export interface MesaMenuItem {
   price: number;
   category: string;
   emoji: string;
+  image_url: string | null;
 }
 
 export default async function MesaPage({ params }: { params: Promise<{ token: string }> }) {
@@ -27,7 +28,7 @@ export default async function MesaPage({ params }: { params: Promise<{ token: st
   if (!table) notFound();
 
   const menu = await sql`
-    SELECT id, name, description, price, category, emoji
+    SELECT id, name, description, price, category, emoji, image_url
     FROM menu_items
     WHERE tenant_id = ${tenant.id} AND available = true
     ORDER BY category, name

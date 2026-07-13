@@ -77,6 +77,31 @@ export function getKitchenTickets(tenantId: string) {
   return getStationTickets(tenantId, "kitchen");
 }
 
+// Recent notifications for the admin bell, scoped to the tenant and filtered to
+// whatever roles the notification targeted (NULL roles = broadcast to everyone).
+// unreadCount is a separate, unlimited query so the badge stays accurate even
+// past the page of items actually fetched.
+export async function getNotifications(tenantId: string, role: string, userId: string) {
+  const [items, unread] = await Promise.all([
+    pool.query(
+      `SELECT id, title, body, url, created_at
+       FROM notifications
+       WHERE tenant_id = $1 AND (roles IS NULL OR $2 = ANY(roles))
+       ORDER BY created_at DESC
+       LIMIT 30`,
+      [tenantId, role]
+    ),
+    pool.query(
+      `SELECT COUNT(*)::int AS unread_count
+       FROM notifications
+       WHERE tenant_id = $1 AND (roles IS NULL OR $2 = ANY(roles))
+         AND created_at > (SELECT notifications_read_at FROM users WHERE id = $3)`,
+      [tenantId, role, userId]
+    ),
+  ]);
+  return { items: items.rows, unreadCount: unread.rows[0].unread_count as number };
+}
+
 // Public view of a table's running check, keyed by the QR token (scoped to slug).
 export async function getMesaData(token: string, tenantSlug: string) {
   const t = await pool.query(

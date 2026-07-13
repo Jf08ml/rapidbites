@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { pool, sql } from "@/lib/db";
 import { getMesaData } from "@/lib/queries";
+import { notifyTenant } from "@/lib/push";
 
 interface OrderItem {
   id: string;
@@ -91,6 +92,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
     }
 
     await client.query("COMMIT");
+
+    notifyTenant(
+      table.tenant_id,
+      { title: `${table.label} hizo un pedido`, body: "Esperando confirmación", url: "/admin/salon" },
+      ["waiter", "admin", "owner", "manager"]
+    );
+
     return NextResponse.json({ ok: true, orderId: order.id }, { status: 201 });
   } catch (err) {
     await client.query("ROLLBACK");

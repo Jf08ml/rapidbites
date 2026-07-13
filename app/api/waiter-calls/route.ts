@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { pool, sql } from "@/lib/db";
 import { requireStaff } from "@/lib/restaurant";
+import { notifyTenant } from "@/lib/push";
 
 // GET /api/waiter-calls — pending calls for the tenant (staff)
 export async function GET() {
@@ -34,12 +35,12 @@ export async function POST(request: NextRequest) {
 
   // Resolve tenant and verify the table belongs to it.
   const rows = await sql`
-    SELECT t.tenant_id FROM tables t
+    SELECT t.tenant_id, t.label FROM tables t
     JOIN tenants te ON te.id = t.tenant_id
     WHERE t.id = ${tableId} AND te.slug = ${tenantSlug} LIMIT 1
   `;
-  const tenantId = (rows[0] as { tenant_id: string } | undefined)?.tenant_id;
-  if (!tenantId) return NextResponse.json({ error: "Table not found" }, { status: 404 });
+  const table = rows[0] as { tenant_id: string; label: string } | undefined;
+  if (!table) return NextResponse.json({ error: "Table not found" }, { status: 404 });
 
   // Avoid stacking duplicate pending calls of the same type for a table.
   const inserted = await pool.query(
@@ -50,8 +51,22 @@ export async function POST(request: NextRequest) {
        WHERE table_id = $2 AND type = $3 AND status = 'pending'
      )
      RETURNING id`,
-    [tenantId, tableId, callType, note ?? null]
+    [table.tenant_id, tableId, callType, note ?? null]
   );
+
+  // Only notify when a call was actually created — a repeated tap that got
+  // deduped above shouldn't spam pushes for something staff already saw.
+  if (inserted.rows.length > 0) {
+    notifyTenant(
+      table.tenant_id,
+      {
+        title: callType === "bill" ? `${table.label} pide la cuenta` : `${table.label} llama al mesero`,
+        body: callType === "bill" ? "Está lista para pagar" : "Necesita atención",
+        url: "/admin/salon",
+      },
+      ["waiter", "cashier", "admin", "owner", "manager"]
+    );
+  }
 
   return NextResponse.json({ ok: true, created: inserted.rows.length > 0 }, { status: 201 });
 }

@@ -1,8 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Card, Dialog, Drawer, EmptyState, Skeleton, fieldClass, useToast } from "@/components/ui";
 import { formatMoney } from "@/lib/currency";
+import { playAlertTone, unlockAudioOnFirstInteraction } from "@/lib/alertSound";
 
 interface Session {
   id: string;
@@ -66,14 +67,28 @@ export function CashRegister({ currency }: { currency: string }) {
     if (res.ok) setSession((await res.json()).session);
   }, []);
 
+  // Tracks which check ids are currently `bill_requested`, so a sound only fires when
+  // one just transitioned into that state (checks exist long before the bill is asked
+  // for, so this is a status-transition diff, not a new-id diff). `null` until the
+  // first load so opening Caja with bills already pending doesn't play a sound.
+  const billRequestedIds = useRef<Set<string> | null>(null);
+
   const loadChecks = useCallback(async () => {
     const res = await fetch("/api/checks");
     if (res.ok) {
       const all: OpenCheck[] = (await res.json()).checks;
       all.sort((a, b) => (a.status === "bill_requested" ? -1 : 1) - (b.status === "bill_requested" ? -1 : 1));
       setChecks(all);
+
+      const nextBillRequested = new Set(all.filter((c) => c.status === "bill_requested").map((c) => c.id));
+      if (billRequestedIds.current && [...nextBillRequested].some((id) => !billRequestedIds.current!.has(id))) {
+        playAlertTone();
+      }
+      billRequestedIds.current = nextBillRequested;
     }
   }, []);
+
+  useEffect(() => unlockAudioOnFirstInteraction(), []);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect

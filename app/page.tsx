@@ -1,7 +1,8 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { getTenant } from "@/lib/tenant";
-import { TenantWelcome } from "@/components/TenantWelcome";
+import { sql } from "@/lib/db";
+import { TenantWelcome, type FeaturedItem } from "@/components/TenantWelcome";
 import Link from "next/link";
 
 // Root page: serves platform landing OR the tenant's welcome page depending on subdomain
@@ -26,7 +27,16 @@ export default async function RootPage() {
     // Si el tenant desactivó la bienvenida, la raíz lleva directo a la carta.
     if (!tenant.welcome_enabled) redirect("/pedido");
 
-    return <TenantWelcome tenant={tenant} />;
+    // Unos pocos platos para la sección "De nuestra cocina" — prioriza los que tienen foto.
+    const items = await sql`
+      SELECT id, name, price, emoji, image_url
+      FROM menu_items
+      WHERE tenant_id = ${tenant.id} AND available = true
+      ORDER BY (image_url IS NOT NULL) DESC, created_at DESC
+      LIMIT 4
+    `;
+
+    return <TenantWelcome tenant={tenant} items={items as FeaturedItem[]} />;
   }
 
   // ── Platform landing ───────────────────────────────────────────────────────

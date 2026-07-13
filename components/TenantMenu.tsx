@@ -5,7 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import type { Tenant } from "@/lib/tenant";
 import { CartDrawer } from "@/components/CartDrawer";
-import { formatMoney } from "@/lib/currency";
+import { MenuItemGrid } from "@/components/MenuItemGrid";
 
 interface MenuItem {
   id: string;
@@ -30,15 +30,17 @@ export function TenantMenu({ tenant, items }: TenantMenuProps) {
   const [cart, setCart] = useState<CartItem[]>([]);
   const [cartOpen, setCartOpen] = useState(false);
 
-  const categories = [...new Set(items.map((i) => i.category))];
-
-  function addToCart(item: MenuItem) {
+  function adjust(id: string, delta: number) {
     setCart((prev) => {
-      const existing = prev.find((c) => c.id === item.id);
-      if (existing) {
-        return prev.map((c) => (c.id === item.id ? { ...c, quantity: c.quantity + 1 } : c));
+      const existing = prev.find((c) => c.id === id);
+      if (!existing) {
+        if (delta <= 0) return prev;
+        const item = items.find((i) => i.id === id);
+        return item ? [...prev, { ...item, quantity: 1 }] : prev;
       }
-      return [...prev, { ...item, quantity: 1 }];
+      const quantity = existing.quantity + delta;
+      if (quantity <= 0) return prev.filter((c) => c.id !== id);
+      return prev.map((c) => (c.id === id ? { ...c, quantity } : c));
     });
   }
 
@@ -65,41 +67,18 @@ export function TenantMenu({ tenant, items }: TenantMenuProps) {
         </header>
 
         {/* Menu */}
-        <main className="mx-auto max-w-2xl space-y-8 px-4 py-6">
-          {items.length === 0 && (
+        <main className="mx-auto max-w-2xl px-4 py-6">
+          {items.length === 0 ? (
             <p className="py-16 text-center text-muted">El menú está vacío por ahora.</p>
+          ) : (
+            <MenuItemGrid
+              items={items}
+              currency={tenant.currency}
+              quantityOf={(id) => cart.find((c) => c.id === id)?.quantity ?? 0}
+              onAdd={(item) => adjust(item.id, 1)}
+              onAdjust={adjust}
+            />
           )}
-
-          {categories.map((cat) => (
-            <section key={cat}>
-              <h2 className="mb-3 text-xs font-semibold uppercase tracking-widest text-primary">{cat}</h2>
-              <div className="space-y-3">
-                {items
-                  .filter((i) => i.category === cat)
-                  .map((item) => (
-                    <div
-                      key={item.id}
-                      className="flex items-center gap-4 rounded-token border border-border bg-surface p-4"
-                    >
-                      <span className="shrink-0 text-3xl">{item.emoji}</span>
-                      <div className="min-w-0 flex-1">
-                        <p className="truncate font-semibold text-text">{item.name}</p>
-                        {item.description && (
-                          <p className="line-clamp-2 text-sm text-muted">{item.description}</p>
-                        )}
-                        <p className="mt-1 font-bold text-primary">{formatMoney(item.price, tenant.currency)}</p>
-                      </div>
-                      <button
-                        onClick={() => addToCart(item)}
-                        className="shrink-0 rounded-token bg-primary px-4 py-2 text-sm font-semibold text-on-primary transition-opacity hover:opacity-90"
-                      >
-                        Agregar
-                      </button>
-                    </div>
-                  ))}
-              </div>
-            </section>
-          ))}
         </main>
       </div>
 

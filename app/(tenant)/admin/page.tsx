@@ -3,7 +3,6 @@ import { redirect } from "next/navigation";
 import { getTenant } from "@/lib/tenant";
 import { sql } from "@/lib/db";
 import Link from "next/link";
-import { PushSubscriber } from "@/components/PushSubscriber";
 import { AdminShell } from "@/components/admin/AdminShell";
 import { Card, StatCard } from "@/components/ui";
 import { canAccess } from "@/lib/roles";
@@ -51,8 +50,6 @@ export default async function AdminDashboardPage() {
       allowToggle={tenant.allow_theme_toggle}
       title="Inicio"
     >
-      <PushSubscriber />
-
       {/* KPIs */}
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         <StatCard label="Pendientes" value={stats.pending} tone="warning" icon="🕗" />

@@ -2,6 +2,11 @@
 
 import { useEffect } from "react";
 
+// Every /admin/* page.tsx remounts AdminShell (no shared layout), so this component
+// mounts on every navigation — this flag makes the sync-existing-subscription POST
+// fire only once per tab load instead of once per page visited.
+let syncedThisSession = false;
+
 export function PushSubscriber() {
   useEffect(() => {
     if (!("PushManager" in window) || !("serviceWorker" in navigator)) return;
@@ -12,7 +17,19 @@ export function PushSubscriber() {
     async function subscribe() {
       const registration = await navigator.serviceWorker.ready;
       const existing = await registration.pushManager.getSubscription();
-      if (existing) return; // already subscribed
+
+      if (existing) {
+        // Already subscribed from a previous visit — re-send it once per tab load so
+        // the server can (re)tag it with the caller's current role (see /api/push/subscribe).
+        if (syncedThisSession) return;
+        syncedThisSession = true;
+        await fetch("/api/push/subscribe", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(existing),
+        });
+        return;
+      }
 
       const permission = await Notification.requestPermission();
       if (permission !== "granted") return;
@@ -22,6 +39,7 @@ export function PushSubscriber() {
         applicationServerKey: urlBase64ToUint8Array(vapidKey!),
       });
 
+      syncedThisSession = true;
       await fetch("/api/push/subscribe", {
         method: "POST",
         headers: { "Content-Type": "application/json" },

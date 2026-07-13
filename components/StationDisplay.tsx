@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useEventStream } from "@/components/useEventStream";
 import { EmptyState, Skeleton } from "@/components/ui";
+import { playAlertTone, unlockAudioOnFirstInteraction } from "@/lib/alertSound";
 
 interface TicketItem {
   id: string;
@@ -45,9 +46,21 @@ export function StationDisplay({
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [loading, setLoading] = useState(true);
 
+  useEffect(() => unlockAudioOnFirstInteraction(), []);
+
+  // Only brand-new ticket ids trigger a sound — a ticket moving in_kitchen→ready
+  // keeps the same id and shouldn't re-alert (that's usually this same screen's doing).
+  const seenIds = useRef<Set<string> | null>(null);
+
   useEventStream<Ticket[]>(streamUrl, (data) => {
     setTickets(data);
     setLoading(false);
+
+    const nextIds = new Set(data.map((t) => t.id));
+    if (seenIds.current && [...nextIds].some((id) => !seenIds.current!.has(id))) {
+      playAlertTone();
+    }
+    seenIds.current = nextIds;
   });
 
   async function advance(t: Ticket) {

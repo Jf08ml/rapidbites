@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Image from "next/image";
 import type { MenuItem } from "@/app/(tenant)/admin/carta/page";
 import { Button, Dialog, Input, Textarea, Badge, EmptyState, useToast } from "@/components/ui";
 import { formatMoney, toCents, fromCents, currencyDecimals } from "@/lib/currency";
@@ -169,7 +170,13 @@ export function MenuManager({
                       item.available ? "border-border bg-surface" : "border-border bg-surface-2 opacity-60"
                     }`}
                   >
-                    <span className="text-2xl">{item.emoji}</span>
+                    <div className="relative h-11 w-11 shrink-0 overflow-hidden rounded-token border border-border bg-surface-2">
+                      {item.image_url ? (
+                        <Image src={item.image_url} alt={item.name} fill sizes="44px" className="object-cover" />
+                      ) : (
+                        <span className="flex h-full w-full items-center justify-center text-2xl">{item.emoji}</span>
+                      )}
+                    </div>
                     <div className="min-w-0 flex-1">
                       <p className="flex items-center gap-2 truncate font-medium">
                         {item.name}
@@ -210,8 +217,10 @@ export function MenuManager({
         }
       >
         <div className="space-y-4">
+          <ImageField value={form.image_url} onChange={(image_url) => setForm((p) => ({ ...p, image_url }))} />
+
           <div>
-            <label className="mb-2 block text-xs font-medium text-muted">Emoji</label>
+            <label className="mb-2 block text-xs font-medium text-muted">Emoji {form.image_url && <span className="font-normal normal-case text-muted/70">(se usa si quitas la foto)</span>}</label>
             <div className="flex flex-wrap gap-2">
               {EMOJIS.map((e) => (
                 <button
@@ -279,5 +288,59 @@ export function MenuManager({
         }
       />
     </>
+  );
+}
+
+function ImageField({ value, onChange }: { value: string | null; onChange: (url: string | null) => void }) {
+  const [uploading, setUploading] = useState(false);
+  const toast = useToast();
+
+  async function upload(file: File) {
+    setUploading(true);
+    try {
+      const fd = new FormData();
+      fd.append("file", file);
+      const res = await fetch("/api/upload", { method: "POST", body: fd });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error ?? "Error al subir");
+      onChange(data.url);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Error al subir");
+    } finally {
+      setUploading(false);
+    }
+  }
+
+  return (
+    <div className="flex items-center gap-3 rounded-token border border-border bg-surface p-3">
+      <div className="relative h-16 w-16 shrink-0 overflow-hidden rounded-token border border-border bg-surface-2">
+        {value ? (
+          <Image src={value} alt="Foto del producto" fill sizes="64px" className="object-cover" />
+        ) : (
+          <span className="flex h-full w-full items-center justify-center text-2xl">🖼️</span>
+        )}
+      </div>
+      <div className="min-w-0 flex-1">
+        <p className="text-sm font-medium text-text">Foto (opcional)</p>
+        <p className="text-xs text-muted">Se muestra en la carta pública en vez del emoji.</p>
+        <p className="mt-0.5 text-xs text-muted/80">Ideal: cuadrada (1:1), mínimo 800×800px, máx. 5&nbsp;MB.</p>
+      </div>
+      <div className="flex shrink-0 flex-col gap-1">
+        <label className="cursor-pointer rounded-token border border-border px-3 py-1.5 text-center text-xs text-text hover:border-primary">
+          {uploading ? "…" : value ? "Cambiar" : "Subir"}
+          <input
+            type="file"
+            accept="image/*"
+            className="hidden"
+            onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])}
+          />
+        </label>
+        {value && (
+          <button type="button" onClick={() => onChange(null)} className="text-xs text-danger hover:underline">
+            Quitar
+          </button>
+        )}
+      </div>
+    </div>
   );
 }

@@ -1,10 +1,11 @@
 "use client";
 
-import { useCallback, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { SalonMenuItem } from "@/app/(tenant)/admin/salon/page";
 import { useEventStream } from "@/components/useEventStream";
 import { Button, Card, Drawer, EmptyState, useToast } from "@/components/ui";
 import { formatMoney } from "@/lib/currency";
+import { playAlertTone, unlockAudioOnFirstInteraction } from "@/lib/alertSound";
 
 interface Table {
   id: string;
@@ -88,10 +89,23 @@ export function SalonBoard({
   const [busy, setBusy] = useState(false);
   const toast = useToast();
 
+  useEffect(() => unlockAudioOnFirstInteraction(), []);
+
+  // Tracks ids already seen so a sound only fires for genuinely NEW calls/orders,
+  // not on every refresh of ones already on screen. `null` until the first emission
+  // so the initial page load doesn't play a sound for everything already pending.
+  const seenIds = useRef<Set<string> | null>(null);
+
   useEventStream<{ tables: Table[]; calls: WaiterCall[]; pending: PendingOrder[] }>("/api/stream/salon", (d) => {
     setTables(d.tables);
     setCalls(d.calls);
     setPending(d.pending ?? []);
+
+    const nextIds = new Set([...d.calls.map((c) => c.id), ...(d.pending ?? []).map((p) => p.id)]);
+    if (seenIds.current && [...nextIds].some((id) => !seenIds.current!.has(id))) {
+      playAlertTone();
+    }
+    seenIds.current = nextIds;
   });
 
   const loadTables = useCallback(async () => {

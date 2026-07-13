@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from "next/server";
 import { sql, pool } from "@/lib/db";
 import { headers } from "next/headers";
 import { requireStaff, requireAdmin, recalcCheckTotals } from "@/lib/restaurant";
+import { notifyTenant } from "@/lib/push";
+import { formatMoney } from "@/lib/currency";
 
 interface OrderItem {
   id: string;        // menu_item id
@@ -108,12 +110,12 @@ export async function POST(request: NextRequest) {
   }
 
   const tenantRows = await sql`
-    SELECT id FROM tenants WHERE slug = ${tenantSlug} LIMIT 1
+    SELECT id, currency FROM tenants WHERE slug = ${tenantSlug} LIMIT 1
   `;
   if (!tenantRows[0]) {
     return NextResponse.json({ error: "Tenant not found" }, { status: 404 });
   }
-  const tenantId: string = (tenantRows[0] as { id: string }).id;
+  const { id: tenantId, currency } = tenantRows[0] as { id: string; currency: string };
 
   const total = items.reduce((sum, item) => sum + item.price * item.quantity, 0);
 
@@ -153,18 +155,11 @@ export async function POST(request: NextRequest) {
     client.release();
   }
 
-  // Fire-and-forget push notification — don't fail the order if push fails
-  const notifyUrl = new URL("/api/push/notify", request.nextUrl.origin);
-  fetch(notifyUrl.toString(), {
-    method: "POST",
-    headers: { "Content-Type": "application/json", "x-tenant-slug": tenantSlug },
-    body: JSON.stringify({
-      tenantId,
-      orderNumber: order.order_number,
-      customerName,
-      total,
-    }),
-  }).catch(() => {});
+  notifyTenant(tenantId, {
+    title: `Nuevo pedido #${order.order_number}`,
+    body: `Cliente: ${customerName} — ${formatMoney(total, currency)}`,
+    url: "/admin/pedidos",
+  });
 
   return NextResponse.json({ order }, { status: 201 });
 }

@@ -102,6 +102,10 @@ export async function PATCH(request: NextRequest) {
   const body = await request.json() as Partial<MenuItem> & { id: string };
   const { id, name, description, price, category, emoji, available, image_url } = body;
   const station = normalizeStation(body.station);
+  // image_url is nullable-on-purpose (removing a photo sends null) — unlike the
+  // other fields, COALESCE-against-null would silently keep the old photo, so it
+  // needs its own "was this key even sent?" check instead of a blanket COALESCE.
+  const hasImageUrl = Object.prototype.hasOwnProperty.call(body, "image_url");
 
   if (!id) {
     return NextResponse.json({ error: "id is required" }, { status: 400 });
@@ -112,20 +116,34 @@ export async function PATCH(request: NextRequest) {
     return NextResponse.json({ error: "Tenant not found" }, { status: 404 });
   }
 
-  const updated = await sql`
-    UPDATE menu_items
-    SET
-      name        = COALESCE(${name ?? null}, name),
-      description = COALESCE(${description ?? null}, description),
-      price       = COALESCE(${price ?? null}, price),
-      category    = COALESCE(${category ?? null}, category),
-      emoji       = COALESCE(${emoji ?? null}, emoji),
-      available   = COALESCE(${available ?? null}, available),
-      image_url   = COALESCE(${image_url ?? null}, image_url),
-      station     = COALESCE(${station}, station)
-    WHERE id = ${id} AND tenant_id = ${tenantId}
-    RETURNING id, name, description, price, category, emoji, available, image_url, station
-  `;
+  const updated = hasImageUrl
+    ? await sql`
+        UPDATE menu_items
+        SET
+          name        = COALESCE(${name ?? null}, name),
+          description = COALESCE(${description ?? null}, description),
+          price       = COALESCE(${price ?? null}, price),
+          category    = COALESCE(${category ?? null}, category),
+          emoji       = COALESCE(${emoji ?? null}, emoji),
+          available   = COALESCE(${available ?? null}, available),
+          image_url   = ${image_url ?? null},
+          station     = COALESCE(${station}, station)
+        WHERE id = ${id} AND tenant_id = ${tenantId}
+        RETURNING id, name, description, price, category, emoji, available, image_url, station
+      `
+    : await sql`
+        UPDATE menu_items
+        SET
+          name        = COALESCE(${name ?? null}, name),
+          description = COALESCE(${description ?? null}, description),
+          price       = COALESCE(${price ?? null}, price),
+          category    = COALESCE(${category ?? null}, category),
+          emoji       = COALESCE(${emoji ?? null}, emoji),
+          available   = COALESCE(${available ?? null}, available),
+          station     = COALESCE(${station}, station)
+        WHERE id = ${id} AND tenant_id = ${tenantId}
+        RETURNING id, name, description, price, category, emoji, available, image_url, station
+      `;
 
   if (!updated[0]) {
     return NextResponse.json({ error: "Item not found" }, { status: 404 });

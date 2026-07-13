@@ -1,8 +1,19 @@
+// Service Worker served as a dynamic route (same pattern as app/manifest.webmanifest/route.ts)
+// instead of a static public/ file, so CACHE_NAME can embed a per-deploy version token —
+// without this, the SW's own "delete old caches" cleanup in `activate` never had anything
+// to delete, since the cache name never changed between deployments.
+//
+// IMPORTANT: this must stay a module-scope constant, evaluated once per server instance/build,
+// NOT computed inside GET(). If it were per-request, every browser update-check would see
+// different bytes and the SW would look "updated" on every poll, causing spurious reinstalls.
+const CACHE_VERSION = process.env.VERCEL_GIT_COMMIT_SHA ?? String(Date.now());
+
+const SW_SCRIPT = `
 // RapidBites Service Worker
 // Handles: push notifications, cache-first for static assets, network-first for API
 
-const CACHE_NAME = "rapidbites-v1";
-const STATIC_ASSETS = ["/", "/manifest.json", "/icons/icon-192.png", "/icons/icon-512.png"];
+const CACHE_NAME = "rapidbites-${CACHE_VERSION}";
+const STATIC_ASSETS = ["/", "/icons/icon-192.png", "/icons/icon-512.png"];
 
 // ── Install: pre-cache static assets ──────────────────────────────────────────
 self.addEventListener("install", (event) => {
@@ -81,7 +92,7 @@ self.addEventListener("push", (event) => {
   event.waitUntil(self.registration.showNotification(payload.title, options));
 });
 
-// ── Notification click: open /admin/pedidos ───────────────────────────────────
+// ── Notification click: open the relevant admin screen ───────────────────────
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();
 
@@ -104,3 +115,13 @@ self.addEventListener("notificationclick", (event) => {
       })
   );
 });
+`.trimStart();
+
+export async function GET() {
+  return new Response(SW_SCRIPT, {
+    headers: {
+      "Content-Type": "application/javascript; charset=utf-8",
+      "Cache-Control": "no-store",
+    },
+  });
+}

@@ -8,6 +8,8 @@ import { canAccess, ROLE_LABELS } from "@/lib/roles";
 import { cn, Badge } from "@/components/ui";
 import { ThemeToggle } from "@/components/ThemeToggle";
 import { LogoutButton } from "@/components/LogoutButton";
+import { PushSubscriber } from "@/components/PushSubscriber";
+import { NotificationsBell } from "@/components/admin/NotificationsBell";
 
 export interface ShellCaps {
   delivery: boolean;
@@ -96,6 +98,8 @@ export function AdminShell({
 
   return (
     <div className="min-h-screen bg-bg text-text">
+      <PushSubscriber />
+
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 hidden w-60 flex-col border-r border-border bg-surface lg:flex">
         <div className="border-b border-border py-3">{brand}</div>
@@ -132,6 +136,7 @@ export function AdminShell({
           </button>
           <h1 className="truncate text-lg font-bold">{title}</h1>
           <div className="ml-auto flex items-center gap-2">
+            <NotificationsBell />
             {allowToggle && <ThemeToggle />}
             <LogoutButton />
           </div>
