@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Tabs, Card, Badge, EmptyState, Skeleton, Dialog, Button, useToast, type Tone } from "@/components/ui";
+import { ReceiptShare } from "@/components/ReceiptShare";
 import { formatMoney, formatDateTime } from "@/lib/currency";
 
 interface OrderRow {
@@ -20,6 +21,7 @@ interface CheckRow {
   total: number;
   opened_at: string;
   closed_at: string | null;
+  public_token: string;
 }
 
 type DeleteTarget = { kind: "pedido" | "cuenta"; id: string; label: string };
@@ -50,11 +52,12 @@ const CHECK_STATUS_TONE: Record<string, Tone> = {
   closed: "success",
 };
 
-export function HistoryView({ currency, timezone }: { currency: string; timezone: string }) {
+export function HistoryView({ currency, timezone, tenantName }: { currency: string; timezone: string; tenantName: string }) {
   const [tab, setTab] = useState<"pedidos" | "cuentas">("pedidos");
   const [orders, setOrders] = useState<OrderRow[] | null>(null);
   const [checks, setChecks] = useState<CheckRow[] | null>(null);
   const [deleting, setDeleting] = useState<DeleteTarget | null>(null);
+  const [sharing, setSharing] = useState<CheckRow | null>(null);
   const [busy, setBusy] = useState(false);
   const toast = useToast();
 
@@ -142,6 +145,11 @@ export function HistoryView({ currency, timezone }: { currency: string; timezone
                 <div className="flex shrink-0 items-center gap-3">
                   <Badge tone={CHECK_STATUS_TONE[c.status] ?? "neutral"}>{CHECK_STATUS_LABELS[c.status] ?? c.status}</Badge>
                   <span className="font-bold text-primary">{formatMoney(c.total, currency)}</span>
+                  {c.status === "closed" && (
+                    <Button size="sm" variant="outline" aria-label="Reenviar recibo" onClick={() => setSharing(c)}>
+                      🧾
+                    </Button>
+                  )}
                   <Button
                     size="sm"
                     variant="danger"
@@ -155,6 +163,22 @@ export function HistoryView({ currency, timezone }: { currency: string; timezone
             ))
           ))}
       </div>
+
+      <Dialog open={!!sharing} onClose={() => setSharing(null)} title={`Recibo · ${sharing?.table_label ?? ""}`}>
+        {sharing && (
+          <ReceiptShare
+            token={sharing.public_token}
+            message={[
+              `🧾 *${tenantName}* — Recibo de venta`,
+              `${sharing.table_label} · ${dt(sharing.closed_at ?? sharing.opened_at)}`,
+              `*Total: ${formatMoney(sharing.total, currency)}*`,
+              "",
+              "Ver tu recibo: {url}",
+              "¡Gracias por tu visita! 🙌",
+            ].join("\n")}
+          />
+        )}
+      </Dialog>
 
       <Dialog
         open={!!deleting}

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button, Card, Dialog, Drawer, EmptyState, Skeleton, fieldClass, useToast } from "@/components/ui";
+import { ReceiptShare } from "@/components/ReceiptShare";
 import { formatMoney } from "@/lib/currency";
 import { playAlertTone, unlockAudioOnFirstInteraction } from "@/lib/alertSound";
 
@@ -27,6 +28,7 @@ interface CheckDetail {
   tax: number;
   tip: number;
   total: number;
+  public_token: string;
   items: Array<{ id: string; name: string; price: number; quantity: number; emoji: string | null }>;
 }
 interface PaySummary {
@@ -43,7 +45,7 @@ const METHODS = [
   { key: "transfer", label: "Transfer." },
 ] as const;
 
-export function CashRegister({ currency }: { currency: string }) {
+export function CashRegister({ currency, tenantName }: { currency: string; tenantName: string }) {
   const money = (c: number) => formatMoney(c, currency);
   const [session, setSession] = useState<Session | null>(null);
   const [loading, setLoading] = useState(true);
@@ -58,6 +60,7 @@ export function CashRegister({ currency }: { currency: string }) {
   const [amount, setAmount] = useState("");
   const [tip, setTip] = useState("");
 
+  const [charged, setCharged] = useState(false);
   const [closing, setClosing] = useState(false);
   const [counted, setCounted] = useState("");
   const [arqueo, setArqueo] = useState<{ expected_cash: number; counted_cash: number; difference: number } | null>(null);
@@ -152,9 +155,9 @@ export function CashRegister({ currency }: { currency: string }) {
       }
       await Promise.all([loadChecks(), loadSession()]);
       if (data.checkClosed) {
-        toast.success(`Cuenta de ${detail.table_label} cobrada`);
-        setDetail(null);
-        setPaySummary(null);
+        // El drawer pasa a la pantalla de recibo (imprimir / WhatsApp / QR)
+        // en vez de cerrarse — `detail` conserva la cuenta recién cobrada.
+        setCharged(true);
       } else {
         await selectCheck(detail.id);
       }
@@ -183,6 +186,29 @@ export function CashRegister({ currency }: { currency: string }) {
       setBusy(false);
     }
   }
+
+  function closeDrawer() {
+    setDetail(null);
+    setPaySummary(null);
+    setCharged(false);
+  }
+
+  // Texto de WhatsApp del recibo; {url} lo sustituye ReceiptShare por la URL pública.
+  const receiptMessage = (d: CheckDetail) =>
+    [
+      `🧾 *${tenantName}* — Recibo de venta`,
+      d.table_label,
+      "──────────",
+      ...d.items.map((it) => `${it.quantity}× ${it.name} · ${money(it.price * it.quantity)}`),
+      "──────────",
+      `Subtotal: ${money(d.subtotal)}`,
+      `Impuesto: ${money(d.tax)}`,
+      ...(d.tip > 0 ? [`Propina: ${money(d.tip)}`] : []),
+      `*Total: ${money(d.total)}*`,
+      "",
+      "Ver tu recibo: {url}",
+      "¡Gracias por tu visita! 🙌",
+    ].join("\n");
 
   if (loading) return <Skeleton className="h-40" />;
 
@@ -266,8 +292,23 @@ export function CashRegister({ currency }: { currency: string }) {
       </div>
 
       {/* Charge drawer */}
-      <Drawer open={!!(detail && paySummary)} onClose={() => { setDetail(null); setPaySummary(null); }} title={detail?.table_label}>
-        {detail && paySummary && (
+      <Drawer
+        open={!!(detail && paySummary)}
+        onClose={closeDrawer}
+        title={charged ? "Cuenta cobrada" : detail?.table_label}
+      >
+        {detail && charged ? (
+          <div className="space-y-4">
+            <div className="text-center">
+              <p className="text-3xl">✅</p>
+              <p className="text-sm text-muted">
+                {detail.table_label} · <span className="font-bold text-text">{money(detail.total)}</span>
+              </p>
+            </div>
+            <ReceiptShare token={detail.public_token} message={receiptMessage(detail)} />
+            <Button variant="outline" fullWidth onClick={closeDrawer}>Listo</Button>
+          </div>
+        ) : detail && paySummary && (
           <div className="space-y-4">
             <Card className="space-y-1 p-3 text-sm">
               {detail.items.map((it) => (

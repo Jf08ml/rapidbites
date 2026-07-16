@@ -15,7 +15,7 @@ export async function GET(request: NextRequest) {
   if (id) {
     const { rows } = await pool.query(
       `SELECT c.id, c.table_id, c.status, c.guests, c.subtotal, c.tax, c.tip, c.total,
-              c.opened_at, t.label AS table_label,
+              c.opened_at, c.public_token, t.label AS table_label,
               COALESCE(
                 (SELECT json_agg(json_build_object(
                           'id', oi.id, 'name', oi.name_snapshot, 'price', oi.price_snapshot,
@@ -37,7 +37,7 @@ export async function GET(request: NextRequest) {
 
   const { rows } = await pool.query(
     all
-      ? `SELECT c.id, c.table_id, c.status, c.total, c.opened_at, c.closed_at, t.label AS table_label
+      ? `SELECT c.id, c.table_id, c.status, c.total, c.opened_at, c.closed_at, c.public_token, t.label AS table_label
          FROM checks c JOIN tables t ON t.id = c.table_id
          WHERE c.tenant_id = $1
          ORDER BY c.opened_at DESC

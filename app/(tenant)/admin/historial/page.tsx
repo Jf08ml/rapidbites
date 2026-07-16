@@ -27,7 +27,7 @@ export default async function AdminHistorialPage() {
         Pedidos a domicilio y cuentas de mesa registrados. Úsalo para limpiar datos de prueba —
         eliminar un registro no se puede deshacer.
       </p>
-      <HistoryView currency={tenant.currency} timezone={tenant.timezone} />
+      <HistoryView currency={tenant.currency} timezone={tenant.timezone} tenantName={tenant.name} />
     </AdminShell>
   );
 }

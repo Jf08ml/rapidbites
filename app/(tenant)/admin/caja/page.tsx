@@ -22,7 +22,7 @@ export default async function AdminCajaPage() {
       allowToggle={tenant.allow_theme_toggle}
       title="Caja"
     >
-      <CashRegister currency={tenant.currency} />
+      <CashRegister currency={tenant.currency} tenantName={tenant.name} />
     </AdminShell>
   );
 }
